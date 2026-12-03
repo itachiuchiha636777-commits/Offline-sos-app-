@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="hi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>🆘 Smart Offline SOS Hub</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        font-family: sans-serif;
+      }
+      body {
+        /* Background me image lagayi hai aur uske upar ek dark overlay (shade) diya hai taaki white text saaf dikhe*/
+        background: linear-gradient(rgba(18, 0, 0, 0.4), rgba(18, 0, 0, 0.4)),
+          url("assets/bg.png") center/cover no-repeat fixed;
+        background-size: cover;
+        background-position: center;
+        background-attachment: fixed;
+        background-repeat: no-repeat;
+        color: #fff;
+        text-align: center;
+        padding: 15px;
+        margin: 0;
+        min-height: 100vh;
+      }
+
+      h2 {
+        color: #ff4d4d;
+        margin-bottom: 5px;
+      }
+      .sub {
+        font-size: 13px;
+        color: #ffcccc;
+        margin-bottom: 15px;
+      }
+      .sos-btn {
+        background: radial-gradient(circle, #ff1a1a, #990000);
+        color: white;
+        border: 5px solid #ff9999;
+        width: 170px;
+        height: 170px;
+        font-size: 28px;
+        font-weight: bold;
+        border-radius: 50%;
+        cursor: pointer;
+        box-shadow: 0 0 35px #ff0000;
+        margin: 15px auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .sos-btn:active {
+        transform: scale(0.95);
+      }
+      .box {
+        /* background: rgba(38, 8, 8, 0.75);*/
+        background-color: transparent;
+        padding: 15px;
+        border-radius: 12px;
+        margin: 15px auto;
+        max-width: 420px;
+        text-align: left;
+        border: 1px solid rgba(255, 77, 77, 0.3);
+      }
+      input {
+        width: 100%;
+        padding: 11px;
+        margin: 6px 0;
+        border-radius: 6px;
+        border: 1px solid rgba(255, 255, 255, 0.4);
+        background: rgba(0, 0, 0, 0.1);
+        color: #fff;
+        font-size: 15px;
+        font-weight: bold;
+      }
+      input::placeholder {
+        color: #ffffff;
+        opacity: 0.8; /* Halka sa transparent taaki real text se alag dikhe */
+        font-weight: normal;
+      }
+
+      .save-btn {
+        background: #009933;
+        color: white;
+        border: none;
+        padding: 12px;
+        border-radius: 6px;
+        width: 100%;
+        font-size: 16px;
+        font-weight: bold;
+        margin-top: 8px;
+        cursor: pointer;
+      }
+      .log-item {
+        background: #1a0404;
+        padding: 8px;
+        border-radius: 6px;
+        margin-top: 8px;
+        font-size: 13px;
+        border-left: 3px solid #ff3333;
+      }
+      a {
+        color: #66b3ff;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>🆘 SMART OFFLINE SOS</h2>
+    <div class="sub">बिना इंटरनेट काम करने वाला इमरजेंसी सुरक्षा ऐप</div>
+
+    <button class="sos-btn" onclick="triggerSOS()">SOS<br />दबाएं</button>
+
+    <div id="status" class="box">स्टेटस: तैयार (Ready)</div>
+
+    <div class="box">
+      <h3 style="margin-top: 0">📞 इमरजेंसी नंबर (1 जरूरी, 2 वैकल्पिक)</h3>
+      <input type="tel" id="p1" placeholder="1. जरूरी नंबर (Required)*" />
+      <input type="tel" id="p2" placeholder="2. दूसरा नंबर (Optional)" />
+      <input type="tel" id="p3" placeholder="3. तीसरा नंबर (Optional)" />
+      <input
+        type="password"
+        id="pin"
+        placeholder="सुरक्षा PIN (पहली बार सेट करें, डिफ़ॉल्ट: 1234)"
+      />
+      <button class="save-btn" onclick="saveContacts()">
+        नंबर सेव / अपडेट करें
+      </button>
+      <p style="text-align: center; margin-top: 10px; font-size: 14px">
+        <a
+          href="#"
+          onclick="resetPin(); return false;"
+          style="color: #ff4d4d; text-decoration: none"
+          >🔑 PIN भूल गए? यहाँ क्लिक करें</a
+        >
+      </p>
+    </div>
+
+    <div class="box">
+      <h3 style="margin-top: 0">
+        📋 पिछले SOS अलर्ट
+        <button
+          onclick="localStorage.removeItem('sos_offline_db');location.reload();"
+          style="
+            float: right;
+            background: #900;
+            color: #fff;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+          "
+        >
+          🗑️ डिलीट
+        </button>
+      </h3>
+
+      <div id="history">कोई पुराना अलर्ट नहीं है।</div>
+    </div>
+
+    <script>
+      /*
+      // फोन की ऑफलाइन मेमोरी से डेटा लोड करना
+      function getSavedData() {
+        return JSON.parse(
+          localStorage.getItem("sos_offline_db") ||
+            '{"pin":"1234","contacts":["","",""],"alerts":[]}'
+        );
+      }
+
+      function loadUI() {
+        const db = getSavedData();
+        document.getElementById("p1").value = db.contacts[0] || "";
+        document.getElementById("p2").value = db.contacts[1] || "";
+        document.getElementById("p3").value = db.contacts[2] || "";
+
+        const histDiv = document.getElementById("history");
+        if (db.alerts.length > 0) {
+          histDiv.innerHTML = db.alerts
+            .slice()
+            .reverse()
+            .map(
+              (a) =>
+                `<div class="log-item"><b>${a.time}</b><br>${
+                  a.msg
+                }<br>नंबर: ${a.numbers.join(", ")}</div>`
+            )
+            .join("");
+        }
+      }
+      loadUI();
+
+      function saveContacts() {
+        const p1 = document.getElementById("p1").value.trim();
+        const p2 = document.getElementById("p2").value.trim();
+        const p3 = document.getElementById("p3").value.trim();
+        const enteredPin = document.getElementById("pin").value.trim();
+
+        if (!p1) {
+          alert("❌ कम से कम पहला नंबर (Primary) डालना जरूरी है!");
+          return;
+        }
+
+        const db = getSavedData();
+        // अगर पहले से नंबर सेव हैं तो PIN चेक करें
+        if (db.contacts[0] && enteredPin !== db.pin) {
+          alert("❌ गलत सुरक्षा PIN! सही PIN डालें (डिफ़ॉल्ट: 1234)");
+          return;
+        }
+
+        if (enteredPin) db.pin = enteredPin;
+        db.contacts = [p1, p2, p3];
+        localStorage.setItem("sos_offline_db", JSON.stringify(db));
+        alert("✅ तीनों नंबर फोन में सुरक्षित सेव हो गए!");
+        loadUI();
+      }
+      function clearHistory() {
+        const db = getSavedData();
+        db.alerts = [];
+        localStorage.setItem("sos_offline_db", JSON.stringify(db));
+        loadUI();
+      }
+
+      function triggerSOS() {
+        const db = getSavedData();
+        const activeNumbers = db.contacts.filter((n) => n !== "");
+        if (activeNumbers.length === 0) {
+          alert("⚠️ पहले नीचे कम से कम 1 इमरजेंसी नंबर सेव करें!");
+          return;
+        }
+
+        document.getElementById("status").innerText =
+          "📍 GPS से सटीक लोकेशन निकाली जा रही है...";
+
+        if (navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition(
+            (pos) =>
+              executeSOS(
+                pos.coords.latitude.toFixed(6),
+                pos.coords.longitude.toFixed(6),
+                activeNumbers
+              ),
+            () => executeSOS("26.2389", "73.0243", activeNumbers),
+            { enableHighAccuracy: true, timeout: 5000 }
+          );
+        } else {
+          executeSOS("26.2389", "73.0243", activeNumbers);
+        }
+      }
+
+      function executeSOS(lat, lon, numbers) {
+        const mapLink = "https://google.com" + lat + "," + lon;
+        const smsBody = "🆘 HELP ME! Emergency Alert. My Location: " + mapLink;
+
+        const timeNow = new Date().toLocaleString();
+
+        const db = getSavedData();
+        db.alerts.push({ time: timeNow, msg: smsBody, numbers });
+        localStorage.setItem("sos_offline_db", JSON.stringify(db));
+        loadUI();
+
+        document.getElementById(
+          "status"
+        ).innerHTML = `<b>🚨 SOS ACTIVATED!</b><br>इन नंबरों पर भेजा जा रहा है: <b>${numbers.join(
+          ", "
+        )}</b><br><a href="${mapLink}" target="_blank">📍 Google Maps लोकेशन देखें</a>`;
+
+        // बिना इंटरनेट के सीधे फोन का SMS बॉक्स खोलना
+        function executeSOS(lat, lon, numbers) {
+          const mapLink = "https://google.com/maps?q=" + lat + "," + lon; // Google Maps link fix
+          const smsBody =
+            "🆘 HELP ME! Emergency Alert. My Location: " + mapLink;
+
+          const timeNow = new Date().toLocaleString();
+
+          const db = getSavedData();
+          db.alerts.push({ time: timeNow, msg: smsBody, numbers });
+          localStorage.setItem("sos_offline_db", JSON.stringify(db));
+          loadUI();
+
+          document.getElementById(
+            "status"
+          ).innerHTML = `<b>🚨 SOS ACTIVATED!</b><br>इन नंबरों पर भेजा जा रहा है: <b>${numbers.join(
+            ", "
+          )}</b><br><a href="${mapLink}" target="_blank">📍 Google Maps लोकेशन देखें</a>`;
+
+          // बिना इंटरनेट के सीधे फोन का SMS बॉक्स खोलना
+          setTimeout(() => {
+            window.location.href =
+              "sms:" + numbers[0] + "?body=" + encodeURIComponent(smsBody);
+          }, 500); // Thoda delay taaki UI update ho jaye
+        }
+      }*/
+      // फोन की ऑफलाइन मेमोरी से डेटा लोड करना
+      function getSavedData() {
+        return JSON.parse(
+          localStorage.getItem("sos_offline_db") ||
+            '{"pin":"1234","contacts":["","",""],"alerts":[]}'
+        );
+      }
+
+      function loadUI() {
+        const db = getSavedData();
+        document.getElementById("p1").value = db.contacts[0] || "";
+        document.getElementById("p2").value = db.contacts[1] || "";
+        document.getElementById("p3").value = db.contacts[2] || "";
+
+        const histDiv = document.getElementById("history");
+        if (db.alerts && db.alerts.length > 0) {
+          histDiv.innerHTML = db.alerts
+            .slice()
+            .reverse()
+            .map(
+              (a) =>
+                `<div class="log-item"><b>${a.time}</b><br>${a.msg}<br>नंबर: ${(
+                  a.numbers || []
+                ).join(", ")}</div>`
+            )
+            .join("");
+        } else {
+          histDiv.innerHTML = "कोई पुराना अलर्ट नहीं है।";
+        }
+      }
+      loadUI();
+
+      function saveContacts() {
+        const p1 = document.getElementById("p1").value.trim();
+        const p2 = document.getElementById("p2").value.trim();
+        const p3 = document.getElementById("p3").value.trim();
+        const enteredPin = document.getElementById("pin").value.trim();
+
+        if (!p1) {
+          alert("❌ कम से कम पहला नंबर (Primary) डालना जरूरी है!");
+          return;
+        }
+
+        const db = getSavedData();
+        if (db.contacts[0] && enteredPin !== db.pin) {
+          alert("❌ गलत सुरक्षा PIN! सही PIN डालें (डिफ़ॉल्ट: 1234)");
+          return;
+        }
+
+        if (enteredPin) db.pin = enteredPin;
+        db.contacts = [p1, p2, p3];
+        localStorage.setItem("sos_offline_db", JSON.stringify(db));
+        alert("✅ तीनों नंबर फोन में सुरक्षित सेव हो गए!");
+        loadUI();
+      }
+      function resetPin() {
+        // Confirm karo ki wo sach me reset karna chahta hai
+        const confirmReset = confirm(
+          "Kya aap PIN reset karna chahte hain? Aapke saare emergency numbers safe rahenge, sirf PIN wapas 1234 ho jayega."
+        );
+
+        if (confirmReset) {
+          const db = getSavedData();
+          db.pin = "1234"; // PIN wapas default par set karo
+          localStorage.setItem("sos_offline_db", JSON.stringify(db));
+
+          alert(
+            "✅ PIN reset ho gaya hai! Ab aap default PIN '1234' use karke numbers change kar sakte hain."
+          );
+
+          // Input field khali kar do
+          document.getElementById("pin").value = "";
+        }
+      }
+
+      function triggerSOS() {
+        const db = getSavedData();
+        const activeNumbers = db.contacts.filter((n) => n !== "");
+        if (activeNumbers.length === 0) {
+          alert("⚠️ पहले नीचे कम से कम 1 इमरजेंसी नंबर सेव करें!");
+          return;
+        }
+
+        document.getElementById("status").innerText =
+          "📍 GPS से सटीक लोकेशन निकाली जा रही है...";
+
+        if (navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition(
+            (pos) =>
+              executeSOS(
+                pos.coords.latitude.toFixed(6),
+                pos.coords.longitude.toFixed(6),
+                activeNumbers
+              ),
+            () => executeSOS("26.2389", "73.0243", activeNumbers),
+            { enableHighAccuracy: true, timeout: 5000 }
+          );
+        } else {
+          executeSOS("26.2389", "73.0243", activeNumbers);
+        }
+      }
+      /*
+      function executeSOS(lat, lon, numbers) {
+        const mapLink = `https://www.google.com/maps?q=${lat},${lon}`;
+        const smsBody = "🆘 HELP ME! Emergency Alert. My Location: " + mapLink;
+        const timeNow = new Date().toLocaleString();
+
+        const db = getSavedData();
+        db.alerts.push({ time: timeNow, msg: smsBody, numbers: numbers });
+        localStorage.setItem("sos_offline_db", JSON.stringify(db));
+        loadUI();
+
+        // UI me status update aur SMS ka direct link dikhana
+        document.getElementById("status").innerHTML = `
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             <b>🚨 SOS ACTIVATED!</b><br>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       इन नंबरों पर भेजा जा रहा है: <b>${numbers.join(
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         ", "
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       )}</b><br>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 <a href="${mapLink}" target="_blank" style="color:#00ff00; font-weight:bold;">📍 Google Maps लोकेशन देखें</a><br><br>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           <a href="sms:${
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             numbers[0]
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           }?body=${encodeURIComponent(
+          smsBody
+        )}" style="display:inline-block; background:#ff1a1a; color:white; padding:10px 15px; border-radius:5px; text-decoration:none; font-weight:bold;">📩 SMS भेजने के लिए यहाँ क्लिक करें</a>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   `;
+
+        // Auto redirect try karna (iframe me block ho sakta hai)
+        try {
+          window.location.href = `sms:${numbers[0]}?body=${encodeURIComponent(
+            smsBody
+          )}`;
+        } catch (e) {
+          console.log(
+            "Auto SMS open blocked by browser. User must click the button."
+          );
+        }
+      }*/
+      /*
+      function executeSOS(lat, lon, numbers) {
+        const mapLink = `https://www.google.com/maps?q=${lat},${lon}`;
+        const smsBody = "🆘 HELP ME!" + mapLink;
+        const timeNow = new Date().toLocaleString();
+
+        const db = getSavedData();
+        db.alerts.push({ time: timeNow, msg: smsBody, numbers: numbers });
+        localStorage.setItem("sos_offline_db", JSON.stringify(db));
+        loadUI();
+
+        // Saare numbers ko comma (,) se jodna, taaki ek sath sabko jaye
+        const allNumbers = numbers.join(",");
+
+        // UI me status update aur SMS ka direct link dikhana
+        document.getElementById("status").innerHTML = `
+                                                                                                                <b>🚨 SOS ACTIVATED!</b><br>
+                                                                                                                          इन नंबरों पर भेजा जा रहा है: <b>${numbers.join(
+                                                                                                                            ", "
+                                                                                                                          )}</b><br>
+                                                                                                                                    <a href="${mapLink}" target="_blank" style="color:#00ff00; font-weight:bold;">📍 Google Maps लोकेशन देखें</a><br><br>
+                                                                                                                                              <a href="sms:${allNumbers}?body=${encodeURIComponent(
+          smsBody
+        )}" style="display:inline-block; background:#ff1a1a; color:white; padding:10px 15px; border-radius:5px; text-decoration:none; font-weight:bold;">📩 सभी को SMS भेजने के लिए यहाँ क्लिक करें</a>
+                                                                                                                                                      `;
+
+        // Auto redirect try karna (saare numbers ke sath)
+        try {
+          window.location.href = `sms:${allNumbers}?body=${encodeURIComponent(
+            smsBody
+          )}`;
+        } catch (e) {
+          console.log("Auto SMS open blocked.");
+        }
+      }*/
+      function executeSOS(lat, lon, numbers) {
+        const mapLink = `https://www.google.com/maps?q=${lat},${lon}`;
+        // Message ko chhota rakha hai taaki Vi network spam na samjhe
+        const smsBody = "SOS HELP ME! Loc: " + mapLink;
+        const timeNow = new Date().toLocaleString();
+
+        const db = getSavedData();
+        db.alerts.push({ time: timeNow, msg: smsBody, numbers: numbers });
+        localStorage.setItem("sos_offline_db", JSON.stringify(db));
+        loadUI();
+
+        // Saare numbers ko comma (,) se jodna - 1 click me sabko jayega
+        const allNumbers = numbers.join(",");
+
+        document.getElementById("status").innerHTML = `
+                                                                                                                <b>🚨 SOS ACTIVATED!</b><br>
+                                                                                                                          इन नंबरों पर भेजा जा रहा है: <b>${numbers.join(
+                                                                                                                            ", "
+                                                                                                                          )}</b><br>
+                                                                                                                                    <a href="${mapLink}" target="_blank" style="color:#00ff00; font-weight:bold;">📍 Google Maps लोकेशन देखें</a><br><br>
+                                                                                                                                              <a href="sms:${allNumbers}?body=${encodeURIComponent(
+          smsBody
+        )}" style="display:inline-block; background:#ff1a1a; color:white; padding:10px 15px; border-radius:5px; text-decoration:none; font-weight:bold;">📩 सभी को SMS भेजने के लिए यहाँ क्लिक करें</a>
+                                                                                                                                                      `;
+
+        // Auto redirect (ek hi click me SMS app khulega)
+        try {
+          window.location.href = `sms:${allNumbers}?body=${encodeURIComponent(
+            smsBody
+          )}`;
+        } catch (e) {
+          console.log("Auto SMS open blocked.");
+        }
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "name": "offline-sos-hub",
+  "version": "1.0.0",
+  "description": "Zero-Dependency Pure Node.js Offline & Online SOS Emergency Hub",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
